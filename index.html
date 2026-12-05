@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Birthday code blue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=DM+Sans:ital,wght@0,400;0,600;0,800;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#06151c; --mon:#031009; --green:#3dff9a; --red:#e11d48; --teal:#19c6b5; --sky:#7cc8ff; --sun:#ffd23f; --pink:#ff8fa8; --violet:#b794ff;
+  --bg:#e6fbf7; --paper:#ffffff; --ink:#0b2a33;
+  --display:"Unbounded","Trebuchet MS",system-ui,sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Space Mono",ui-monospace,Menlo,Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0c2a30; --paper:#12383f; --ink:#e9fffb;}
+}
+:root[data-theme="dark"]{--bg:#0c2a30; --paper:#12383f; --ink:#e9fffb;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);min-height:100%}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100%;background:var(--night);color:#fff;font-family:var(--body);line-height:1.5;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:6px}
+h1,h2,h3,p{margin:0}
+
+.stage{display:none}
+.stage.active{display:flex}
+.btn{display:inline-block;padding:.85rem 1.5rem;border-radius:999px;background:var(--green);color:#04130f;font-weight:800;font-size:1.02rem;box-shadow:0 5px 0 #1a9c5e;transition:transform .12s,box-shadow .12s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #1a9c5e}
+.btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffff55}
+.btn.ghost:active{transform:none}
+.row{display:flex;flex-wrap:wrap;gap:.8rem;justify-content:center}
+
+/* ---------- stage 0 : monitor ---------- */
+.solo{
+  min-height:calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;padding:1.5rem 1.1rem 4.5rem;text-align:center;
+  background:radial-gradient(ellipse at 50% 30%,#0d3a45,var(--night) 70%);
+}
+.solo h1{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,6vw,2.5rem);line-height:1.15;max-width:18ch}
+.monitor{width:min(100%,720px);border:2px solid #1d4a3b;border-radius:18px;background:
+  linear-gradient(#3dff9a10 1px,transparent 1px) 0 0/100% 28px,
+  linear-gradient(90deg,#3dff9a10 1px,transparent 1px) 0 0/28px 100%,
+  var(--mon);padding:.9rem 1rem 1rem;box-shadow:0 0 0 6px #0a1f18,0 0 70px #3dff9a1f inset,0 20px 50px #0008;text-align:left}
+.mon-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.3rem 1rem;font-family:var(--mono);font-size:.78rem;color:#7fe9b6}
+.status{font-weight:700}
+.status.dead{color:#ff6b86;animation:blink 1s steps(1) infinite}
+.status.alive{color:var(--green)}
+@keyframes blink{50%{opacity:.25}}
+.monitor canvas{width:100%;height:170px;display:block;margin:.4rem 0}
+.mon-bot{display:flex;gap:1.6rem;flex-wrap:wrap;font-family:var(--mono);color:#7fe9b6;font-size:.75rem}
+.mon-bot b{display:block;font-size:2rem;line-height:1.1;color:var(--green)}
+.shock{position:relative;padding:1rem 2rem;border-radius:999px;background:var(--red);color:#fff;font-weight:800;font-size:1.15rem;box-shadow:0 6px 0 #8f1030;animation:pulse 1.6s ease-out infinite}
+.shock:active{transform:translateY(5px);box-shadow:0 1px 0 #8f1030}
+.shock[disabled]{animation:none;opacity:.9}
+@keyframes pulse{0%{box-shadow:0 6px 0 #8f1030,0 0 0 0 #e11d4899}100%{box-shadow:0 6px 0 #8f1030,0 0 0 26px #e11d4800}}
+.hint{min-height:1.5em;color:#a8e8cf;font-size:1rem}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:90}
+#flash.go{animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+
+/* ---------- stage 1 : reveal ---------- */
+#s1{flex-direction:column;background:var(--bg);color:var(--ink)}
+.hero{
+  min-height:calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  background:radial-gradient(ellipse at 50% 20%,#0d3a45,var(--night) 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem 1rem 6rem;position:relative;overflow:hidden;
+}
+.hero>*{position:relative;z-index:1}
+.hero #ecg1{position:absolute;left:0;right:0;bottom:80px;width:100%;height:150px;opacity:.55;z-index:0;pointer-events:none}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:64px;background:var(--bg);clip-path:polygon(0 100%,0 70%,30% 70%,33% 40%,36% 95%,39% 70%,100% 70%,100% 100%);z-index:1}
+.greet{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,7.2vw,4rem);line-height:1.1}
+.greet .w{display:inline-block;white-space:nowrap;margin:0 .1em}
+.ch{display:inline-block;animation:drop .8s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i) * 55ms)}
+.greet .ch:nth-child(3n+1){color:var(--green)}.greet .ch:nth-child(3n+2){color:#fff}.greet .ch:nth-child(3n){color:var(--sky)}
+.nm{font-family:var(--display);font-weight:800;font-size:clamp(2.6rem,13vw,7rem);line-height:1.02;margin-top:.25em;overflow-wrap:anywhere}
+.nm.long{font-size:clamp(1.8rem,8.5vw,4.4rem)}
+.nm .ch{color:var(--red);filter:brightness(1.35)}
+@keyframes drop{from{opacity:0;transform:translateY(-120%) rotate(-14deg) scale(.6)}}
+.age{margin-top:1.4rem;display:inline-block;padding:.5rem 1.1rem;border-radius:999px;background:var(--sun);color:#06151c;font-weight:800;transform:rotate(-3deg)}
+.down{margin-top:2rem;color:#a8e8cf}
+.arrow{display:block;width:16px;height:16px;margin:.7rem auto 0;border-right:3px solid var(--green);border-bottom:3px solid var(--green);transform:rotate(45deg);animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(8px) rotate(45deg)}}
+
+.sec{width:100%;max-width:880px;margin:0 auto;padding:3rem 1.2rem 1.5rem}
+.sec h2{font-family:var(--display);font-weight:800;font-size:clamp(1.3rem,4.6vw,2rem);line-height:1.15;margin-bottom:.5rem}
+.sec>p{max-width:48ch;opacity:.88}
+.sec>p.cnt{margin-top:.8rem;font-weight:800;font-family:var(--mono);font-size:.9rem}
+
+/* scratch : prescription pad */
+.scratchwrap{position:relative;width:min(100%,420px);height:220px;margin:1.6rem auto 0;transform:rotate(-2deg);border-radius:12px;overflow:hidden;box-shadow:0 8px 0 var(--teal),0 18px 30px #0003}
+.under{position:absolute;inset:0;background:#fff;color:#0b2a33;padding:1.1rem 1.3rem;display:flex;flex-direction:column;justify-content:center;gap:.5rem;border-top:10px solid var(--red)}
+.under .rxmark{font-family:var(--display);font-weight:800;font-size:2.2rem;color:var(--red);line-height:1}
+.under .rxline{font-family:var(--mono);font-size:clamp(.88rem,3.4vw,1.02rem);line-height:1.45;font-weight:700}
+.under .sig{font-style:italic;font-size:.9rem;opacity:.7}
+#scratch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .7s}
+#scratch.done{opacity:0;pointer-events:none}
+
+/* Rx cards */
+.envs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1.1rem;margin-top:1.6rem}
+.env{perspective:900px;height:215px;position:relative;text-align:left}
+.env:nth-child(odd){transform:rotate(-1.4deg)}.env:nth-child(even){transform:rotate(1.6deg);margin-top:.6rem}
+.env .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.env[aria-pressed="true"] .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;color:#06151c;padding:.9rem;overflow:hidden;box-shadow:0 6px 0 #0002}
+.front{background:var(--c);display:flex;align-items:flex-end;justify-content:center;font-weight:800;font-size:.85rem}
+.front::before{content:"";position:absolute;left:50%;top:40%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:8px;
+  background:linear-gradient(#fff,#fff) center/100% 18px no-repeat,linear-gradient(#fff,#fff) center/18px 100% no-repeat}
+.front .rx{position:absolute;left:.8rem;top:.6rem;font-family:var(--display);font-weight:800;font-size:.95rem}
+.front .tap{position:relative}
+.back{transform:rotateY(180deg);background:var(--paper);color:var(--ink);display:flex;flex-direction:column;gap:.4rem;border:3px solid var(--c)}
+.back b{font-family:var(--display);font-weight:800;font-size:1rem;line-height:1.1}
+.back span{font-size:.92rem;line-height:1.38}
+
+/* chart */
+.chart{margin-top:1.5rem;background:var(--night);color:var(--green);border-radius:16px;padding:1.2rem;font-family:var(--mono);box-shadow:0 8px 0 var(--teal)}
+.chart .ch-h{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.3rem 1rem;font-size:.78rem;color:#7fe9b6;border-bottom:1px dashed #3dff9a55;padding-bottom:.6rem;margin-bottom:.9rem}
+.vit{display:grid;grid-template-columns:1fr auto;gap:.2rem .8rem;margin-bottom:.9rem;font-size:.85rem}
+.vit .v{font-weight:700;color:#fff;text-align:right}
+.vit .bar{grid-column:1/-1;height:10px;border-radius:99px;background:#3dff9a22;overflow:hidden}
+.vit .bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--c);transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+
+/* capsules */
+.dish{position:relative;height:300px;margin-top:1.4rem;border-radius:20px;overflow:hidden;background:
+  linear-gradient(#3dff9a14 1px,transparent 1px) 0 0/100% 30px,
+  linear-gradient(90deg,#3dff9a14 1px,transparent 1px) 0 0/30px 100%,
+  #0b2a33;box-shadow:0 7px 0 #0003}
+.cap{position:absolute;width:84px;height:36px;--r:0deg;animation:drift var(--d) ease-in-out infinite;transform:rotate(var(--r))}
+.cap span{position:absolute;top:0;bottom:0;width:50%;transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .5s}
+.cap .h1{left:0;background:var(--c);border-radius:40px 0 0 40px;box-shadow:inset 0 -6px 0 #0003,inset 0 6px 0 #fff4}
+.cap .h2{right:0;background:#f2fbf9;border-radius:0 40px 40px 0;box-shadow:inset 0 -6px 0 #0002,inset 0 6px 0 #fff}
+.cap.cracked{animation:none;pointer-events:none}
+.cap.cracked .h1{transform:translate(-30px,-24px) rotate(-40deg);opacity:0}
+.cap.cracked .h2{transform:translate(30px,24px) rotate(40deg);opacity:0}
+@keyframes drift{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-14px) rotate(calc(var(--r) + 7deg))}}
+.words{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem;min-height:2.4rem}
+.word{padding:.35rem .85rem;border-radius:999px;background:var(--c);color:#06151c;font-weight:800;animation:drop .6s cubic-bezier(.2,1.6,.4,1) both}
+
+/* letter */
+.lwrap{margin-top:1.6rem;background:var(--paper);color:var(--ink);border-radius:14px;overflow:hidden;box-shadow:0 8px 0 var(--red)}
+.lh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.2rem 1rem;background:var(--night);color:var(--green);font-family:var(--mono);font-size:.78rem;padding:.7rem 1.1rem}
+.letter{padding:clamp(1.2rem,4vw,2.2rem);white-space:pre-wrap;font-size:1.08rem;line-height:1.7;min-height:11rem}
+.cur{display:inline-block;width:2px;height:1.1em;background:var(--red);vertical-align:-.15em;animation:blink .8s steps(1) infinite}
+.finale{display:flex;flex-wrap:wrap;gap:.8rem;margin:2rem 0 5rem}
+.finale .btn{background:var(--red);color:#fff;box-shadow:0 5px 0 #8f1030}
+.finale .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.banner{position:fixed;left:0;right:0;top:36%;text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,7vw,3.6rem);color:#fff;text-shadow:0 4px 0 var(--red),0 0 40px var(--green);opacity:0;pointer-events:none;z-index:55;transform:scale(.6);transition:opacity .4s,transform .6s cubic-bezier(.2,1.6,.4,1);padding:0 1rem}
+.banner.show{opacity:1;transform:scale(1)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body data-stage="0">
+
+<!-- STAGE 0 : the monitor -->
+<main class="stage solo active" id="s0">
+  <h1>Code blue. The birthday boy has flatlined.</h1>
+  <div class="monitor">
+    <div class="mon-top"><span>PATIENT: <span data-bind="to">Bro</span></span><span class="status dead" id="status">STATUS: FLATLINE</span></div>
+    <canvas id="ecg0" aria-label="Heart monitor"></canvas>
+    <div class="mon-bot"><span>HEART RATE<b id="hr">--</b></span><span>SPO2<b id="spo">--</b></span><span>BIRTHDAYS<b id="bd">--</b></span></div>
+  </div>
+  <button class="shock" id="shock">Deliver the shock</button>
+  <p class="hint" id="hint0" aria-live="polite">Charging complete. Tap the button to revive him.</p>
+</main>
+
+<!-- STAGE 1 : the reveal -->
+<div class="stage" id="s1">
+  <header class="hero">
+    <canvas id="ecg1" aria-hidden="true"></canvas>
+    <h1 class="greet" id="greet" aria-label="Happy Birthday"></h1>
+    <p class="nm" id="nm"></p>
+    <span class="age" id="age"></span>
+    <p class="down">Scroll down for your full check-up.<span class="arrow"></span></p>
+  </header>
+
+  <section class="sec" id="sec-scratch">
+    <h2>Scratch the prescription</h2>
+    <p>Use your finger or mouse. Your doctor has left you an order.</p>
+    <div class="scratchwrap" id="scratchwrap">
+      <div class="under">
+        <span class="rxmark">Rx</span>
+        <span class="rxline">One huge slice of cake. Take with no guilt. Repeat daily. Refills: unlimited.</span>
+        <span class="sig">Signed, the one who loves you most</span>
+      </div>
+      <canvas id="scratch" aria-label="Scratch card"></canvas>
+    </div>
+  </section>
+
+  <section class="sec" id="sec-env">
+    <h2>Six prescriptions for your year</h2>
+    <p>Each card is one thing I hope for you. Open all six.</p>
+    <div class="envs" id="envs"></div>
+    <p class="cnt" id="envcnt">0 of 6 opened</p>
+  </section>
+
+  <section class="sec" id="sec-chart">
+    <h2>Your birthday check-up</h2>
+    <p>I ran the tests. The results are in.</p>
+    <div class="chart" id="chart">
+      <div class="ch-h"><span>PATIENT CHART</span><span>RESULT: CLEARED TO CELEBRATE</span></div>
+    </div>
+  </section>
+
+  <section class="sec" id="sec-cap">
+    <h2>Crack open the seven capsules</h2>
+    <p>Each capsule hides one true thing about you. No second opinion needed.</p>
+    <div class="dish" id="dish"></div>
+    <div class="words" id="words" aria-live="polite"></div>
+    <p class="cnt" id="capcnt">0 of 7 cracked</p>
+  </section>
+
+  <section class="sec" id="sec-letter">
+    <h2>The doctor's note</h2>
+    <div class="lwrap">
+      <div class="lh"><span>CLINICAL NOTE</span><span>Handle with love</span></div>
+      <div class="letter" id="letter" aria-live="off"></div>
+    </div>
+    <div class="finale">
+      <button class="btn" id="fire">Launch the finale</button>
+      <button class="btn ghost" id="replay">Start over</button>
+    </div>
+  </section>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="flash"></div>
+<div class="banner" id="banner" aria-hidden="true"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rand = a => a[Math.floor(Math.random() * a.length)];
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ---------- personal details ---------- */
+  let qp = new URLSearchParams();
+  try { qp = new URLSearchParams(location.search); } catch (e) {}
+  const S = {
+    to: (qp.get('to') || 'Bro').slice(0, 24),
+    from: (qp.get('from') || 'Your sibling').slice(0, 24),
+    age: (qp.get('age') || '').replace(/\D/g, '').slice(0, 3),
+    msg: (qp.get('msg') || '').slice(0, 600)
+  };
+  const defaultLetter = () =>
+`Dear ${S.to},
+
+I'm prouder of you than I ever say out loud. Thank you for the terrible medical jokes and for being the one I trust when something hurts.
+
+My prescription for your year: more sleep, less panic, and cake with no guilt.
+
+Happy birthday.
+${S.from}`;
+  const letterText = () => (S.msg.trim() || defaultLetter());
+
+  /* ---------- confetti and fireworks ---------- */
+  const cv = $('#fx'), cx = cv.getContext('2d');
+  let W = 0, H = 0, D = 1, P = [], raf = 0;
+  const COLORS = ['#3dff9a', '#ff4d6d', '#ffd23f', '#7cc8ff', '#ffffff', '#19c6b5'];
+  function fit() {
+    D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W * D; cv.height = H * D; cx.setTransform(D, 0, 0, D, 0, 0);
+  }
+  addEventListener('resize', fit); fit();
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  function burst(x, y, n = 90, spread = 1) {
+    if (reduce) n = Math.round(n / 4);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = (3 + Math.random() * 9) * spread;
+      P.push({ t: 'c', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 4, g: .22, fr: .985,
+        life: 1, decay: .005 + Math.random() * .006, w: 6 + Math.random() * 7, h: 4 + Math.random() * 5,
+        c: rand(COLORS), r: Math.random() * 6.28, vr: (Math.random() - .5) * .4 });
+    }
+    kick();
+  }
+  function sparks(x, y, col, n = 70) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 6.5;
+      P.push({ t: 's', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: .05, fr: .965,
+        life: 1, decay: .011 + Math.random() * .012, c: col, w: 2 + Math.random() * 1.5 });
+    }
+    kick();
+  }
+  function rocket(tx, ty) {
+    const g = .25, startY = H + 10;
+    P.push({ t: 'r', x: tx, y: startY, vx: (Math.random() - .5) * 1.2, vy: -Math.sqrt(2 * g * (startY - ty)), g, fr: 1, life: 1, decay: 0, c: rand(COLORS) });
+    kick();
+  }
+  function frame() {
+    cx.clearRect(0, 0, W, H);
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i];
+      p.vx *= p.fr; p.vy = p.vy * p.fr + p.g; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+      if (p.t === 'r') {
+        cx.globalAlpha = 1; cx.fillStyle = p.c; cx.fillRect(p.x - 1.5, p.y, 3, 10);
+        if (p.vy > -.8) { sparks(p.x, p.y, p.c, 80); P.splice(i, 1); }
+        continue;
+      }
+      if (p.life <= 0 || p.y > H + 40) { P.splice(i, 1); continue; }
+      cx.globalAlpha = Math.min(1, p.life * 1.6); cx.fillStyle = p.c;
+      if (p.t === 'c') {
+        p.r += p.vr; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r);
+        cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cx.restore();
+      } else { cx.beginPath(); cx.arc(p.x, p.y, p.w, 0, 6.283); cx.fill(); }
+    }
+    cx.globalAlpha = 1;
+    raf = P.length ? requestAnimationFrame(frame) : 0;
+    if (!raf) cx.clearRect(0, 0, W, H);
+  }
+
+  /* ---------- heart monitor (ECG) ---------- */
+  const gauss = (x, m, s) => Math.exp(-(((x - m) / s) ** 2));
+  const wave = p => .12 * gauss(p, .12, .03) - .1 * gauss(p, .27, .008) + gauss(p, .3, .009) - .22 * gauss(p, .33, .011) + .25 * gauss(p, .56, .05);
+  function makeEcg(canvas, color = '#3dff9a', lineW = 2.5) {
+    const c = canvas.getContext('2d'); let w = 1, h = 1, buf = [], phase = 0, beating = false;
+    const speed = 3;
+    function size() {
+      const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      w = Math.max(1, Math.round(r.width)); h = Math.max(1, Math.round(r.height));
+      canvas.width = w * d; canvas.height = h * d; c.setTransform(d, 0, 0, d, 0, 0);
+      buf = new Array(Math.ceil(w / speed) + 2).fill(0);
+      if (reduce && beating) staticFill();
+      draw();
+    }
+    function staticFill() { let p = 0; buf = buf.map(() => { p = (p + .012) % 1; return wave(p); }); }
+    function step() {
+      buf.shift();
+      if (beating) { phase = (phase + .012) % 1; buf.push(wave(phase)); }
+      else buf.push((Math.random() - .5) * .012);
+    }
+    function draw() {
+      c.clearRect(0, 0, w, h);
+      c.strokeStyle = color; c.lineWidth = lineW; c.lineJoin = 'round'; c.shadowColor = color; c.shadowBlur = 10;
+      c.beginPath();
+      buf.forEach((v, i) => { const x = i * speed, y = h * .62 - v * h * .6; i ? c.lineTo(x, y) : c.moveTo(x, y); });
+      c.stroke();
+    }
+    function loop() {
+      if (canvas.offsetParent !== null && !reduce) { step(); step(); draw(); }
+      requestAnimationFrame(loop);
+    }
+    loop();
+    return { size, setBeating(b) { beating = b; if (reduce) { if (b) staticFill(); draw(); } } };
+  }
+  const ecg0 = makeEcg($('#ecg0'));
+  const ecg1 = makeEcg($('#ecg1'), '#3dff9a', 2);
+  ecg0.size(); addEventListener('resize', () => { ecg0.size(); ecg1.size(); });
+
+  let ac;
+  function beep(freq = 880, dur = .12) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = freq; g.gain.value = .07;
+      o.connect(g); g.connect(ac.destination); o.start();
+      g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + dur); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+  function countUp(el, to, ms, suffix = '') {
+    const t0 = performance.now();
+    (function tick(t) {
+      const k = Math.min(1, (t - t0) / ms); el.textContent = Math.round(to * k) + suffix;
+      if (k < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  /* ---------- stages ---------- */
+  let stage = 0;
+  function go(n) {
+    stage = n;
+    $$('.stage').forEach(s => s.classList.toggle('active', s.id === 's' + n));
+    document.body.dataset.stage = n;
+    window.scrollTo(0, 0);
+    if (n === 1) onReveal();
+  }
+  function split(el, text) {
+    el.textContent = ''; let i = 0;
+    text.split(' ').forEach(word => {
+      const w = document.createElement('span'); w.className = 'w';
+      [...word].forEach(c => { const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; s.style.setProperty('--i', i++); w.appendChild(s); });
+      el.appendChild(w); el.appendChild(document.createTextNode(' '));
+    });
+  }
+  function bind() {
+    $$('[data-bind="to"]').forEach(e => e.textContent = S.to);
+    document.title = 'Happy Birthday, ' + S.to + '!';
+    split($('#greet'), 'Happy Birthday,');
+    const nm = $('#nm'); split(nm, S.to + '!'); nm.classList.toggle('long', S.to.length > 9);
+    $('#age').textContent = S.age ? 'Now ' + S.age + ' and a doctor in the making' : 'A doctor in the making';
+  }
+  function onReveal() {
+    bind(); ecg1.size(); ecg1.setBeating(true);
+    setTimeout(() => burst(innerWidth / 2, innerHeight * .35, 120), 500);
+    requestAnimationFrame(initScratch);
+  }
+
+  /* ---------- stage 0 : the shock ---------- */
+  let shocked = false;
+  async function shock() {
+    if (shocked) return; shocked = true;
+    const btn = $('#shock'); btn.disabled = true; btn.textContent = 'Clear!';
+    $('#hint0').textContent = 'Everybody stand back...';
+    beep(300, .5);
+    await wait(900);
+    $('#flash').classList.add('go'); beep(1400, .25);
+    ecg0.setBeating(true);
+    const st = $('#status'); st.className = 'status alive'; st.textContent = 'STATUS: ALIVE AND ONE YEAR OLDER';
+    countUp($('#hr'), 78, 1200); countUp($('#spo'), 99, 1200, '%');
+    $('#bd').textContent = S.age || '+1';
+    $('#hint0').textContent = 'He is back. Happy birthday!';
+    burst(innerWidth / 2, innerHeight * .4, 130);
+    [0, 750, 1500].forEach(t => setTimeout(() => beep(880, .1), t + 300));
+    await wait(2800);
+    go(1);
+  }
+  $('#shock').addEventListener('click', shock);
+  $('#ecg0').addEventListener('click', shock);
+
+  /* ---------- scratch card ---------- */
+  let scratchReady = false, scratchDone = false;
+  function initScratch() {
+    if (scratchReady) return; scratchReady = true;
+    const c = $('#scratch'), ctx = c.getContext('2d'), wrap = $('#scratchwrap');
+    const rect = wrap.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    const w = c.width = Math.round(rect.width * d), h = c.height = Math.round(rect.height * d);
+    ctx.globalCompositeOperation = 'source-over';
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#9fd9d3'); g.addColorStop(.5, '#e6f3f1'); g.addColorStop(1, '#7cc8ff');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,.6)';
+    for (let i = 0; i < 70; i++) { ctx.beginPath(); ctx.arc(Math.random() * w, Math.random() * h, (1 + Math.random() * 2.5) * d, 0, 6.283); ctx.fill(); }
+    ctx.fillStyle = 'rgba(6,21,28,.75)'; ctx.textAlign = 'center';
+    ctx.font = '800 ' + 21 * d + 'px "DM Sans", system-ui, sans-serif';
+    ctx.fillText('Scratch the prescription', w / 2, h / 2 + 7 * d);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineWidth = 38 * d; ctx.lineCap = ctx.lineJoin = 'round';
+    let down = false, lx = 0, ly = 0, moves = 0;
+    const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * (w / r.width), (e.clientY - r.top) * (h / r.height)]; };
+    function cleared() {
+      const data = ctx.getImageData(0, 0, w, h).data; let n = 0, t = 0;
+      for (let i = 3; i < data.length; i += 64) { t++; if (data[i] === 0) n++; }
+      return n / t;
+    }
+    function finish() {
+      if (scratchDone) return; scratchDone = true; c.classList.add('done');
+      const r = wrap.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 110);
+    }
+    c.addEventListener('pointerdown', e => { down = true; [lx, ly] = pos(e); c.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.arc(lx, ly, 19 * d, 0, 6.283); ctx.fill(); });
+    c.addEventListener('pointermove', e => {
+      if (!down) return; const [x, y] = pos(e);
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(x, y); ctx.stroke(); lx = x; ly = y;
+      if (++moves % 14 === 0 && cleared() > .5) finish();
+    });
+    const up = () => { if (down) { down = false; if (cleared() > .5) finish(); } };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  }
+
+  /* ---------- prescription cards ---------- */
+  const WISHES = [
+    ['Sleep', 'May you get one full night of sleep every week. Doctor\'s orders.', '#19c6b5'],
+    ['Memory', 'May every page you read stay in your head the first time.', '#7cc8ff'],
+    ['Exams', 'May the answer you almost changed turn out to be the right one.', '#ffd23f'],
+    ['Luck', 'May your examiner be in a good mood and the patient show textbook symptoms.', '#ff8fa8'],
+    ['Energy', 'May the coffee machine never break and the cafeteria never run out of food.', '#3dff9a'],
+    ['Purpose', 'May you remember why you started on the days it all feels like too much.', '#b794ff']
+  ];
+  const envs = $('#envs'); let openedEnv = 0;
+  WISHES.forEach(([t, txt, col], idx) => {
+    const b = document.createElement('button'); b.className = 'env'; b.setAttribute('aria-pressed', 'false');
+    b.style.setProperty('--c', col);
+    b.innerHTML = '<span class="inner"><span class="face front"><span class="rx">Rx ' + (idx + 1) + '</span><span class="tap">Tap to open</span></span><span class="face back"><b></b><span></span></span></span>';
+    $('b', b).textContent = t; $('.back > span', b).textContent = txt;
+    let seen = false;
+    b.addEventListener('click', () => {
+      const on = b.getAttribute('aria-pressed') === 'true';
+      b.setAttribute('aria-pressed', String(!on));
+      if (!on && !seen) {
+        seen = true; openedEnv++;
+        $('#envcnt').textContent = openedEnv + ' of ' + WISHES.length + ' opened' + (openedEnv === WISHES.length ? '. Fully prescribed.' : '');
+        const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 35, .7);
+        if (openedEnv === WISHES.length) setTimeout(() => burst(innerWidth / 2, innerHeight / 3, 120), 500);
+      }
+    });
+    envs.appendChild(b);
+  });
+
+  /* ---------- patient chart ---------- */
+  const VITALS = [
+    ['Excitement (heart rate)', 96, '180 bpm, tachycardic', '#ff4d6d'],
+    ['Caffeine level', 98, 'Critical', '#ffd23f'],
+    ['Sleep', 12, 'Not found', '#7cc8ff'],
+    ['Cake cravings', 100, 'Severe', '#ff8fa8'],
+    ['Brotherly love', 100, 'Incurable', '#3dff9a']
+  ];
+  const chart = $('#chart');
+  VITALS.forEach(([l, pct, val, col]) => {
+    const r = document.createElement('div'); r.className = 'vit';
+    r.innerHTML = '<span></span><span class="v"></span><div class="bar"><i></i></div>';
+    r.children[0].textContent = l; r.children[1].textContent = val;
+    const i = $('i', r); i.style.setProperty('--c', col); i.dataset.pct = pct;
+    chart.appendChild(r);
+  });
+  new IntersectionObserver((es, ob) => {
+    if (es.some(e => e.isIntersecting)) { $$('.bar i', chart).forEach((i, k) => setTimeout(() => i.style.width = i.dataset.pct + '%', k * 180)); ob.disconnect(); }
+  }, { threshold: .3 }).observe(chart);
+
+  /* ---------- capsules ---------- */
+  const TRAITS = ['Brilliant', 'Dedicated', 'Caffeinated', 'Calm under pressure', 'Funny', 'Caring', 'Future doctor'];
+  const POS = [[6, 6], [38, 10], [68, 4], [10, 42], [42, 46], [70, 40], [30, 76]];
+  const CCOL = ['#ff4d6d', '#19c6b5', '#ffd23f', '#7cc8ff', '#3dff9a', '#ff8fa8', '#b794ff'];
+  const dish = $('#dish'); let cracked = 0;
+  TRAITS.forEach((t, i) => {
+    const b = document.createElement('button'); b.className = 'cap';
+    b.setAttribute('aria-label', 'Capsule, tap to crack open');
+    b.innerHTML = '<span class="h1"></span><span class="h2"></span>';
+    b.style.left = POS[i][0] + '%'; b.style.top = POS[i][1] + '%';
+    b.style.setProperty('--c', CCOL[i]); b.style.setProperty('--r', (-24 + (i * 17) % 48) + 'deg');
+    b.style.setProperty('--d', (2.4 + (i % 4) * .5) + 's'); b.style.animationDelay = (-i * .5) + 's';
+    b.addEventListener('click', () => {
+      if (b.classList.contains('cracked')) return;
+      b.classList.add('cracked'); cracked++;
+      const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 40, .8);
+      const chip = document.createElement('span'); chip.className = 'word'; chip.textContent = t; chip.style.setProperty('--c', CCOL[i]);
+      $('#words').appendChild(chip);
+      $('#capcnt').textContent = cracked + ' of ' + TRAITS.length + ' cracked' + (cracked === TRAITS.length ? '. Diagnosis: all true.' : '');
+      if (cracked === TRAITS.length) fireworks(3200);
+    });
+    dish.appendChild(b);
+  });
+
+  /* ---------- letter ---------- */
+  let typed = false, typeToken = 0;
+  async function typeLetter() {
+    if (typed) return; typed = true;
+    const el = $('#letter'), txt = letterText(), tok = ++typeToken;
+    if (reduce) { el.textContent = txt; return; }
+    el.textContent = '';
+    const cur = document.createElement('span'); cur.className = 'cur';
+    const node = document.createTextNode(''); el.append(node, cur);
+    for (let i = 0; i < txt.length; i++) {
+      if (tok !== typeToken) return;
+      node.data += txt[i];
+      await wait(txt[i] === '\n' ? 220 : (/[.,]/.test(txt[i]) ? 110 : 22));
+    }
+    cur.remove();
+  }
+  new IntersectionObserver((es, ob) => { if (es.some(e => e.isIntersecting)) { typeLetter(); ob.disconnect(); } }, { threshold: .35 }).observe($('#letter'));
+
+  /* ---------- finale ---------- */
+  let showing = false;
+  async function fireworks(ms = 6500) {
+    if (showing) return; showing = true;
+    const b = $('#banner'); b.textContent = 'Happy Birthday, ' + S.to + '!'; b.classList.add('show');
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      rocket(W * (.12 + Math.random() * .76), H * (.12 + Math.random() * .38));
+      await wait(reduce ? 900 : 380 + Math.random() * 320);
+    }
+    await wait(1400); b.classList.remove('show'); showing = false;
+  }
+  $('#fire').addEventListener('click', () => fireworks());
+
+  /* ---------- start over ---------- */
+  $('#replay').addEventListener('click', () => {
+    shocked = false; const btn = $('#shock'); btn.disabled = false; btn.textContent = 'Deliver the shock';
+    $('#hint0').textContent = 'Charging complete. Tap the button to revive him.';
+    const st = $('#status'); st.className = 'status dead'; st.textContent = 'STATUS: FLATLINE';
+    $('#hr').textContent = '--'; $('#spo').textContent = '--'; $('#bd').textContent = '--';
+    $('#flash').classList.remove('go'); ecg0.setBeating(false);
+    $$('.env').forEach(e => e.setAttribute('aria-pressed', 'false')); openedEnv = 0; $('#envcnt').textContent = '0 of 6 opened';
+    $$('.cap').forEach(b => b.classList.remove('cracked')); cracked = 0; $('#words').textContent = ''; $('#capcnt').textContent = '0 of 7 cracked';
+    $('#scratch').classList.remove('done'); scratchReady = false; scratchDone = false;
+    go(0); ecg0.size();
+  });
+
+    bind();
+})();
+</script>
+</body>
+</html>
